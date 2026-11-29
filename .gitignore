@@ -16,6 +16,9 @@ node_modules/
 # tools
 graphify-out/
 
+# demo-video scripts: kept locally, not in the repo
+walkthrough/*.md
+
 # os
 .DS_Store
 Thumbs.db

@@ -106,11 +106,16 @@ def parse_draft(raw, sources):
 
 
 def drop_unsourced(body, good):
-    """Remove every sentence (or table row) that cites a fact number not in `good`, so no claim is left without
-    a checked source. Lines with no marker are kept as they are."""
+    """Remove every sentence (or table row) that cites a fact number not in `good`, or that states a price or a
+    percentage without citing any fact, so no number is left without a checked source. Other lines stay."""
     def bad(text):
-        return any(int(n) not in good for n in re.findall(r"\[(\d+)\]", text))
+        markers = re.findall(r"\[(\d+)\]", text)
+        if not markers and re.search(r"[₹$]\s?\d|\d\s?%", text):
+            return True
+        return any(int(n) not in good for n in markers)
 
+    # "[5,14]" -> "[5][14]", so a grouped marker is checked number by number like the others
+    body = re.sub(r"\[(\d+(?:\s*,\s*\d+)+)\]", lambda m: "".join(f"[{n.strip()}]" for n in m.group(1).split(",")), body)
     lines = []
     for line in body.split("\n"):
         if line.lstrip().startswith("|"):  # a table row: keep or drop it whole

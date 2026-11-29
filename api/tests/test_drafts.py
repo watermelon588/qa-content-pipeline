@@ -82,6 +82,18 @@ class ParseDraftTest(unittest.TestCase):
         self.assertIn("| H100 | Rs 250 [1] |", result["body"])
         self.assertNotIn("A100", result["body"])
 
+    def test_grouped_markers_are_checked_one_by_one(self):
+        result = draft.parse_draft(reply(body=BODY + " Both are cheap [1,2]. Also fast [1, 9]."), SOURCES)
+        self.assertIn("Both are cheap [1][2].", result["body"])
+        self.assertNotIn("fast", result["body"])
+
+    def test_price_or_percent_with_no_marker_is_dropped(self):
+        body = BODY + " Spot is 65% off. The L4 costs ₹41 per hour.\n\n| GPU | Price |\n|---|---|\n| L4 | $0.40 |"
+        result = draft.parse_draft(reply(body=body), SOURCES)
+        for gone in ("65%", "₹41", "$0.40"):
+            self.assertNotIn(gone, result["body"])
+        self.assertIn("| GPU | Price |", result["body"])  # the header row has no price, so it stays
+
     def test_all_facts_bad_is_rejected(self):
         facts = [{"n": 1, "claim": "c", "source_url": PAGE, "snippet": "made up words here"}]
         with self.assertRaisesRegex(ValueError, "backed by a checked fact"):
