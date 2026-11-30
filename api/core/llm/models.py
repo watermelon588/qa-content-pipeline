@@ -34,15 +34,15 @@ FALLBACK_FINAL = [
 FALLBACK = FALLBACK_FINAL if LLM_MODE == "final" else FALLBACK_DEV
 
 # For the two jobs where quality matters most, drafting answers and ranking questions, in every mode.
-# Slower (a draft can take 1-2 minutes) but they read whole provider pages (1M-token context) and reason before
-# writing. Tested on the real draft prompt with two full provider pages (74,000 characters) on 2026-11-24:
-# both Nemotron models returned valid JSON with quotes that matched the pages word for word.
+# They read whole provider pages (1M-token context) and reason before writing. ORDER = fastest first, because a
+# live draft has 240 s in total (Vercel stops at 300 s). Timed on 30 Nov 2026 with the real draft prompt and one
+# page (JarvisLabs, 23,000 characters): Nemotron 3.5 Super 71 s OK; Groq gpt-oss-120b 10 s OK; Gemini 3.8 Flash
+# 189 s OK (when not "overloaded"); Gemini 3.5 Flash 503. Removed: Nemotron 3 Ultra took 433 s, which can never
+# finish on Vercel, and as the first model it used up every live draft's time (10 failed drafts in a row).
 # Gemini Pro would rank first, but its free tier has no quota (429); put it at the top if billing is turned on.
 FALLBACK_BEST = [
-    ("openrouter", "nvidia/nemotron-3-ultra-550b-a55b:free"),  # largest free model we have; about 40-120 s a draft
-    ("gemini", "gemini-3.8-flash"),                            # strong and fast, but often "overloaded" (503)
-    ("openrouter", "nvidia/nemotron-3.5-super-vl:free"),       # passed the same test, about 2 minutes
+    ("openrouter", "nvidia/nemotron-3.5-super-vl:free"),  # about 1-2 minutes, handles long pages
+    ("groq", "openai/gpt-oss-120b"),  # seconds, but Groq's free plan refuses prompts over ~8,000 tokens (2+ pages)
+    ("gemini", "gemini-3.8-flash"),   # most facts, but about 3 minutes and often "overloaded" (503 fails at once)
     ("gemini", "gemini-3.5-flash"),
-    ("groq", "openai/gpt-oss-120b"),  # last resort: answers in seconds, but Groq's free plan refuses prompts
-                                      # over ~8,000 tokens, so it only helps when the sources are short
 ]

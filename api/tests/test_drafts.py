@@ -166,6 +166,22 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(prompt.count("</source>"), 1)  # a page can't close its own tag
 
 
+class LlmTimeTest(unittest.TestCase):
+    def test_one_slow_model_cannot_use_the_whole_draft_budget(self):
+        # The bug this guards (30 Nov): the first model took 433 s, so every live draft ran out of time before the
+        # next model was tried. Each strong model now gets at most BEST_PER_MODEL seconds.
+        from core.llm import client
+        seen = []
+        def slow(provider, model, messages, json, timeout):
+            seen.append(timeout)
+            raise client.CutOff("too slow")
+        with patch.object(client, "_ask", side_effect=slow), patch.object(client, "RETRY_WAIT", 0):
+            with self.assertRaises(RuntimeError):
+                client.llm("p", best=True, deadline=client.time.monotonic() + 240)
+        self.assertGreater(len(seen), 1)  # the next model was tried
+        self.assertTrue(all(t <= client.BEST_PER_MODEL for t in seen))
+
+
 class JsonLdTest(unittest.TestCase):
     def test_article_built_from_the_checked_fields(self):
         parsed = draft.parse_draft(reply(), SOURCES)

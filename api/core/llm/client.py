@@ -10,6 +10,8 @@ MAX_TOKENS = 32_000  # room for the reply. "Thinking" models (gpt-oss, Nemotron)
                      # write, and with the provider's small default the visible reply came back empty or cut off.
 TIME_LIMIT = 270     # seconds for one whole llm() call. Vercel stops a request at 300 s, so we give up a little before.
 RETRY_WAIT = 5       # seconds. "Busy" errors (503 overloaded, 429 rate limit) usually clear within a few seconds.
+BEST_PER_MODEL = 150 # seconds one strong model may take, so one slow model can't use a whole draft's time and leave
+                     # nothing for the next one (30 Nov: a 433 s model failed every live draft this way)
 
 
 class CutOff(Exception):
@@ -52,7 +54,7 @@ def llm(prompt, system=None, json=False, best=False, deadline=None):
                 raise RuntimeError("All LLMs failed:\n" + "\n".join(errors))
             try:
                 # A strong model on a long prompt can take 2 minutes; a quick task gets at most 60 s per model.
-                return _ask(provider, model, messages, json, timeout=left if best else min(left, 60))
+                return _ask(provider, model, messages, json, timeout=min(left, BEST_PER_MODEL if best else 60))
             except (OpenAIError, CutOff) as e:
                 errors.append(f"{provider}/{model}: {str(e)[:200]}")
     raise RuntimeError("All LLMs failed:\n" + "\n".join(errors))
