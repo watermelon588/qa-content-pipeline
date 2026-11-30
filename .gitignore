@@ -19,6 +19,9 @@ graphify-out/
 # demo-video scripts: kept locally, not in the repo
 walkthrough/*.md
 
+# personal blog draft: published on Hashnode, not part of the repo
+blog/
+
 # os
 .DS_Store
 Thumbs.db

@@ -19,7 +19,8 @@ jobs:
     steps:
       - name: Bluesky (posts, replies, counts)
         if: env.API_URL != ''
-        run: curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/jobs/social"
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/jobs/social"
       - name: Collect and rank questions (daily run or manual)
         if: env.API_URL != '' && github.event.schedule != '*/30 * * * *'
         run: |
