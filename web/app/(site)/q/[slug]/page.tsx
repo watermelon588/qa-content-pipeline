@@ -4,9 +4,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import AdviceFirstTest from "@/components/AdviceFirstTest";
 import Markdown from "@/components/Markdown";
 import { api, hostOf, type Page } from "@/lib/api";
-import { HUB_URL, SECTION_TITLE } from "@/lib/site";
+import { HUB_URL, SECTION_TITLE, TEST_SLUG } from "@/lib/site";
 
 const loadPage = (slug: string) => api<Page>(`/pages/${encodeURIComponent(slug)}`).catch(() => null);
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
@@ -34,6 +35,14 @@ async function Answer({ params }: { params: PageProps<"/q/[slug]">["params"] }) 
   const page = await loadPage((await params).slug);
   if (!page) notFound();
   const expert = page.reviewer ?? "our expert reviewer"; // older links (before expert codes) have no name
+  const testing = page.slug === TEST_SLUG && !!page.advice && !!process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+  const body = <Markdown text={page.body} className="prose answer-text" />;
+  const advice = page.advice && (
+    <aside className="answer-advice" aria-label="Expert advice">
+      <p className="label">From {expert}</p>
+      <p>{page.advice}</p>
+    </aside>
+  );
 
   return (
     <article>
@@ -53,14 +62,8 @@ async function Answer({ params }: { params: PageProps<"/q/[slug]">["params"] }) 
       </header>
 
       <div className="wrap wrap--narrow section-pad answer-body">
-        <Markdown text={page.body} className="prose answer-text" />
-
-        {page.advice && (
-          <aside className="answer-advice" aria-label="Expert advice">
-            <p className="label">From {expert}</p>
-            <p>{page.advice}</p>
-          </aside>
-        )}
+        {/* Level 7: one page runs an A/B test on where the advice sits (components/AdviceFirstTest.tsx) */}
+        {testing ? <AdviceFirstTest body={body} advice={advice} /> : <>{body}{advice}</>}
 
         <section aria-labelledby="sources-h">
           <h2 id="sources-h" className="answer-h">Sources</h2>
@@ -84,6 +87,8 @@ async function Answer({ params }: { params: PageProps<"/q/[slug]">["params"] }) 
           fact against its source, then {expert} reviewed and approved the answer. Prices and features change, so
           check the provider before you buy. Compare every provider in the{" "}
           <a href={`${HUB_URL}/providers/`}>AI Atlas India provider index</a>. Spotted a mistake? <a href={`${HUB_URL}/contact/`}>Tell us</a>.
+          {testing &&
+            " Until 3 December we are testing whether the expert's advice reads better above or below the answer. An anonymous PostHog cookie records which layout you saw and how far you scrolled; nothing else."}
         </p>
       </div>
     </article>

@@ -36,7 +36,7 @@ Short records of each choice and why we made it. Add new entries at the bottom. 
 **Why:** an unchecked provider claim disqualifies the entry. The LLM drafts only from sources we supply, and each fact keeps its URL, snippet and date. The user pre-checks before the expert sees the draft.
 
 ### D11: Scope cuts. *Accepted, 2026-11-20*
-Skip Level 7. Exactly 2 question sources. 8–10 answers (the hard cap of 20 stays in code). No fancy UI. The demo goes on YouTube or X (HR waived the LinkedIn post on 19 Nov).
+Skip Level 7 (reversed by D32 on 1 Dec). Exactly 2 question sources. 8–10 answers (the hard cap of 20 stays in code). No fancy UI. The demo goes on YouTube or X (HR waived the LinkedIn post on 19 Nov).
 **Why:** the user's exams start 30 Nov, and a working system (35%) plus content (25%) matter more than extras.
 
 ### D12: Scaffold has no DB or extra libraries. *Accepted, 2026-11-20*
@@ -153,3 +153,6 @@ _Original note, kept for the record:_
 **What:** `parse_draft()` drops each fact it can't verify (wrong or unknown page, quote not on the page, quote under 10 or over 500 characters) and removes every body sentence or table row that cites it, so no unsourced claim is left. Quotes are compared on their words only (punctuation, brackets and quote styles ignored), and "..." may skip text if every piece is on the page. A right quote under the wrong page's link is still dropped, because the sentence citing it then names the wrong provider. The whole draft is rejected (and retried) only when nothing checked is left. One 240 s budget now covers the whole request, downloads included (they run in parallel). A retry starts only with 60 s or more left; otherwise the API answers with the reason, so the error popup always appears.
 **Cost:** a draft can come back with fewer facts than the AI wrote. The human fact-check and the expert still see everything that's left.
 
+### D32: Run the Level 7 A/B test after all, with PostHog, on one page, at the same URL. *Accepted, 2026-12-01 (reverses the Level 7 cut in D11)*
+Variant "test" moves the expert's advice box above the answer on one answer page; the metric is scroll depth from `$pageleave`; the stop time is 2 Dec, 8 PM IST. PostHog loads only on that page and is removed on 3 Dec.
+**Why:** Levels 1 to 6 were done, the bonus is up to +10, and it is scored on setup and reporting, so "not enough data", with the numbers, still earns full marks. Same URL means no variant URLs, redirects or canonicals to manage, and the server HTML is identical for everyone (no cloaking). The guide asks for our own PostHog or GrowthBook account, which overrides the kit's "no trackers of our own" for this one test.

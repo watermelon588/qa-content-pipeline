@@ -44,3 +44,7 @@ export const FOOTER_SITE = [
 ];
 export const SECTIONS = ["WhatsApp", "CRM", "ERP", "Voice", "Indic", "GPU", "Sellers", "Factory"];
 export const THIS_SECTION = "GPU";
+
+// Level 7: the one answer page running the A/B test (docs/EXPERIMENT.md). Kept here, not in the client
+// component, because a value exported from a "use client" file is not a plain string on the server.
+export const TEST_SLUG = "cost-efficient-ml-development-with-cloud-gpus-in-india";
