@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife, cacheTag } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -27,17 +28,17 @@ const STEPS = [
   { title: "We publish and re-check", meta: "Both bylines, the sources and the review date." },
 ];
 
-type Listed = Pick<Page, "slug" | "title" | "meta_description">;
+type Listed = Pick<Page, "slug" | "title" | "meta_description" | "published_at">;
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // The list endpoint has only titles, so each answer is loaded too, for its opening lines, reviewer and sources.
-// ponytail: one request per answer, all at once. Fine because publishing stops at 20; add the fields to
-// GET /pages if the page ever feels slow. If one fails, that answer still shows with its search description.
+// ponytail: one request per answer, all at once, at most once an hour thanks to the cache in loadCards. Fine
+// because publishing stops at 20. If one fails, that answer still shows with its search description.
 async function toCard(listed: Listed): Promise<AnswerCard> {
   const page = await api<Page>(`/pages/${encodeURIComponent(listed.slug)}`).catch(() => null);
-  const fallback = { slug: listed.slug, title: listed.title, preview: listed.meta_description, trust: "", providers: [], bluesky: null };
+  const fallback = { slug: listed.slug, title: listed.title, preview: listed.meta_description, trust: "", providers: [], bluesky: null, published: listed.published_at };
   if (!page) return fallback;
   const checked = page.facts.map((f) => f.checked_on).sort().at(-1);
   const trust = [
@@ -55,10 +56,22 @@ async function toCard(listed: Listed): Promise<AnswerCard> {
   };
 }
 
-// The published answers, newest first. If the API is down, the page still renders with the empty message.
+// The answer cards, kept for an hour so visitors don't wait on ~10 API calls (it took 7 s before). Publishing an
+// answer refreshes it at once (updateTag("answers") in app/admin/_lib/actions.ts). If the list can't be loaded this
+// throws, so there is no result to keep and the next visit tries again.
+// Docs: node_modules/next/dist/docs/01-app/03-api-reference/01-directives/use-cache.md, .../04-functions/cacheLife.md
+async function loadCards(): Promise<AnswerCard[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("answers");
+  const pages = await api<Listed[]>("/pages");
+  return Promise.all(pages.map(toCard));
+}
+
+// The published answers (AnswerList sorts them). If the API is down, the page still renders with the empty message.
 async function Answers() {
-  const pages = await api<Listed[]>("/pages").catch(() => []);
-  if (pages.length === 0) {
+  const cards = await loadCards().catch(() => []);
+  if (cards.length === 0) {
     return (
       <div className="empty">
         <p><strong>No published answers yet.</strong></p>
@@ -66,7 +79,7 @@ async function Answers() {
       </div>
     );
   }
-  return <AnswerList cards={await Promise.all(pages.map(toCard))} />;
+  return <AnswerList cards={cards} />;
 }
 
 export default function Home() {

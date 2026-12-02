@@ -2,14 +2,18 @@
 // The home page's published answers with a search box. All the answers (20 at most) are already on the page, so
 // searching just hides the ones that don't match: no request is sent, and nothing typed leaves the browser.
 // The server renders the full list first, so search engines and readers without JavaScript still see everything.
+// Sorting works the same way: "Strongest first" (the default) follows STRONGEST_FIRST in lib/site.ts.
 
 import Link from "next/link";
 import { useState } from "react";
-import { matches, type AnswerCard } from "@/lib/answers";
+import { matches, sortCards, type AnswerCard, type SortBy } from "@/lib/answers";
+import { STRONGEST_FIRST } from "@/lib/site";
 
 export default function AnswerList({ cards }: { cards: AnswerCard[] }) {
   const [query, setQuery] = useState("");
-  const shown = cards.filter((card) => matches(card, query));
+  const [sortBy, setSortBy] = useState<SortBy>("strongest");
+  const sorted = sortCards(cards, sortBy, STRONGEST_FIRST);
+  const shown = sorted.filter((card) => matches(card, query));
 
   return (
     <>
@@ -27,6 +31,13 @@ export default function AnswerList({ cards }: { cards: AnswerCard[] }) {
         <p className="muted" role="status">
           {query.trim() ? `${shown.length} of ${cards.length} answers match` : `${cards.length} published`}
         </p>
+        <p className="answer-sort">
+          <label className="label" htmlFor="answer-sort">Sort</label>
+          <select id="answer-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
+            <option value="strongest">Strongest first</option>
+            <option value="newest">Newest first</option>
+          </select>
+        </p>
       </search>
 
       {shown.length === 0 ? (
@@ -38,7 +49,7 @@ export default function AnswerList({ cards }: { cards: AnswerCard[] }) {
         <ol className="entry-list">
           {shown.map((card) => (
             <li key={card.slug}>
-              <span className="entry-list__n">{String(cards.indexOf(card) + 1).padStart(2, "0")}</span>
+              <span className="entry-list__n">{String(sorted.indexOf(card) + 1).padStart(2, "0")}</span>
               <div>
                 <Link className="entry-list__title" href={`/q/${card.slug}`}>{card.title}</Link>
                 <p className="entry-list__preview">{card.preview}</p>

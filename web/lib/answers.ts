@@ -9,7 +9,17 @@ export type AnswerCard = {
   trust: string;
   providers: string[];
   bluesky: string | null; // link to our Bluesky post about it, once sent
+  published: string; // when it went live (ISO date), for "Newest first"
 };
+
+export type SortBy = "strongest" | "newest";
+
+/** A sorted copy. "strongest" follows the hand-picked `order` (slugs); answers not in it go last, newest first. */
+export function sortCards(cards: AnswerCard[], by: SortBy, order: string[]): AnswerCard[] {
+  const newest = (a: AnswerCard, b: AnswerCard) => Date.parse(b.published) - Date.parse(a.published);
+  const place = (c: AnswerCard) => (order.includes(c.slug) ? order.indexOf(c.slug) : order.length);
+  return [...cards].sort(by === "newest" ? newest : (a, b) => place(a) - place(b) || newest(a, b));
+}
 
 /** The first ordinary paragraph of an answer: no headings, lists, tables, [n] fact markers or ** bold marks. */
 export function previewOf(body: string): string {

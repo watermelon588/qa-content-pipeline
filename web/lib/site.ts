@@ -48,3 +48,18 @@ export const THIS_SECTION = "GPU";
 // Level 7: the one answer page running the A/B test (docs/EXPERIMENT.md). Kept here, not in the client
 // component, because a value exported from a "use client" file is not a plain string on the server.
 export const TEST_SLUG = "cost-efficient-ml-development-with-cloud-gpus-in-india";
+
+// The home page's default order, strongest answer first. Picked by a person from what each answer shows: how many
+// checked facts it cites, from how many providers' pages, and whether the expert added real advice. An answer with
+// a known open error goes last until it is fixed. Answers not listed here come after, newest first.
+export const STRONGEST_FIRST = [
+  "cost-efficient-ml-development-with-cloud-gpus-in-india", // 24 facts, 3 providers, expert edited + advice
+  "dedicated-gpu-server-providers-in-india-yotta-and-nebius-compared", // 23 facts, 2 providers, advice
+  "where-to-rent-a-gpu-cheaply-in-india", // 12 facts, 3 providers, approved as written + advice
+  "does-any-cloud-service-provide-free-gpu-access", // 14 facts, 4 providers, longest advice
+  "comparing-cloud-gpu-options-for-model-training-in-2024", // 10 facts, 3 providers, advice
+  "serverless-gpu-options-compared-for-indian-buyers", // 5 facts, 3 providers, advice
+  "big-vs-small-gpu-clouds-for-fine-tuning-llms", // 10 facts, 1 provider, no advice
+  "google-cloud-gpu-options-for-inference-apis", // 6 facts, 1 provider
+  "best-cloud-gpu-platform-for-indian-ai-workloads-compared", // 33 facts, but the expert flagged a wrong storage price
+];

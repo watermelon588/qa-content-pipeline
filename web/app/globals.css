@@ -175,6 +175,11 @@ strong { font-weight: 600; }
   border: var(--atlas-border); background: var(--atlas-paper); color: var(--atlas-ink); font: inherit;
 }
 .answer-search p { font-size: 0.875rem; }
+.answer-sort { display: flex; align-items: center; gap: var(--atlas-space-2); }
+.answer-sort select {
+  min-height: var(--atlas-tap); padding: 6px 10px;
+  border: var(--atlas-border); background: var(--atlas-paper); color: var(--atlas-ink); font: inherit;
+}
 .entry-list > li > div { min-width: 0; }
 .entry-list__preview {
   margin-top: var(--atlas-space-2); max-width: 70ch; line-height: 1.6;

@@ -3,7 +3,7 @@
 // re-renders the current page with fresh data in the same round trip.
 // Docs: node_modules/next/dist/docs/01-app/02-guides/forms.md and .../04-functions/refresh.md
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { api, type Result } from "@/lib/api";
 
@@ -146,6 +146,7 @@ export async function decideReply(_: Result, form: FormData): Promise<Result> {
 export async function publishDraft(_: Result, form: FormData): Promise<Result> {
   try {
     const r = await api<{ slug: string }>(`/drafts/${id(form, "draft_id")}/publish`, { method: "POST" });
+    updateTag("answers"); // the home page's cached answer list shows the new answer straight away
     refresh();
     return { ok: true, message: `Published at /q/${r.slug}` };
   } catch (e) {
