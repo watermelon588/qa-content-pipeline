@@ -2,7 +2,7 @@
 // The home page's published answers with a search box. All the answers (20 at most) are already on the page, so
 // searching just hides the ones that don't match: no request is sent, and nothing typed leaves the browser.
 // The server renders the full list first, so search engines and readers without JavaScript still see everything.
-// Sorting works the same way: "Strongest first" (the default) follows STRONGEST_FIRST in lib/site.ts.
+// Sorting works the same way: "Default" follows the hand-picked STRONGEST_FIRST in lib/site.ts; "Newest" is by date.
 
 import Link from "next/link";
 import { useState } from "react";
@@ -17,28 +17,27 @@ export default function AnswerList({ cards }: { cards: AnswerCard[] }) {
 
   return (
     <>
-      <search className="answer-search">
-        <label className="label" htmlFor="answer-search">Search the answers</label>
-        <input
-          id="answer-search"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="A question, GPU or provider"
-          autoComplete="off"
-        />
-        {/* Read out by screen readers whenever the number changes */}
-        <p className="muted" role="status">
-          {query.trim() ? `${shown.length} of ${cards.length} answers match` : `${cards.length} published`}
+      <div className="answer-tools">
+        <search className="answer-search">
+          <label className="label" htmlFor="answer-search">Search the answers</label>
+          <input
+            id="answer-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="A question, GPU or provider"
+            autoComplete="off"
+          />
+          {/* Read out by screen readers whenever the number changes */}
+          <p className="muted" role="status">
+            {query.trim() ? `${shown.length} of ${cards.length} answers match` : `${cards.length} published`}
+          </p>
+        </search>
+        <p className="answer-sort" role="group" aria-label="Sort the answers">
+          <button type="button" aria-pressed={sortBy === "strongest"} onClick={() => setSortBy("strongest")}>Default</button>
+          <button type="button" aria-pressed={sortBy === "newest"} onClick={() => setSortBy("newest")}>Newest</button>
         </p>
-        <p className="answer-sort">
-          <label className="label" htmlFor="answer-sort">Sort</label>
-          <select id="answer-sort" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortBy)}>
-            <option value="strongest">Strongest first</option>
-            <option value="newest">Newest first</option>
-          </select>
-        </p>
-      </search>
+      </div>
 
       {shown.length === 0 ? (
         <div className="empty">
