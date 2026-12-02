@@ -22,7 +22,7 @@ A short, human-written verdict at the top gives readers a reason to keep going, 
 - We expect "not enough data": the site is new and the test runs about a day. That is the honest outcome, and we will not extend the test or drive traffic to it (no friends clicking, no planted links).
 
 ## Set-up
-- **Tool:** our own free PostHog account (US cloud), not Vyohm's. Feature flag / experiment key `answer-advice-first`, variants `control` and `test`, 50/50.
+- **Tool:** our own free PostHog account (US cloud), not Vyohm's. Feature flag key `expert-advice-above-or-below-the-answer` (PostHog named it after the experiment), variants `control` and `test`, 50/50.
 - **Code:** `web/components/AdviceFirstTest.tsx` (about 35 lines) and a few lines in `web/app/(site)/q/[slug]/page.tsx`. PostHog's script is downloaded and started **only on this one page**, and only when `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` is set. Click tracking, session replay and surveys are off; no one is identified, so no person profiles.
 - **Disclosure:** the test page says a layout test is running and what the PostHog cookie records.
 - **Kit rule:** the design kit says no trackers of our own. The guide's Level 7 explicitly asks for our own PostHog or GrowthBook account, so PostHog runs for this test only, on this page only, and is removed afterwards.

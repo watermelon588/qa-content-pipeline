@@ -6,7 +6,7 @@
 // Docs: https://posthog.com/docs/libraries/next-js and https://posthog.com/docs/experiments/adding-experiment-code
 import { useEffect, useState, type ReactNode } from "react";
 
-const FLAG = "answer-advice-first"; // the feature flag key of the experiment in PostHog
+const FLAG = "expert-advice-above-or-below-the-answer"; // the experiment's feature flag key in PostHog
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
 
 export default function AdviceFirstTest({ body, advice }: { body: ReactNode; advice: ReactNode }) {
