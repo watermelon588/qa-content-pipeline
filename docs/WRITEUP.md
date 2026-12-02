@@ -20,6 +20,9 @@ Next.js (public pages, admin desk) and FastAPI on Vercel, Neon Postgres, free LL
 3. **Expert:** sees the answer, title, meta description, alt text, facts and structured data, and can edit the text and metadata. On the serverless answer, the expert removed RunPod claims the sources did not support.
 4. **Social:** code enforces Bluesky's 300-character limit; I read and schedule each post, and no reply is sent without a person's approval.
 
+## Results (21 Nov – 2 Dec)
+**GA4:** 19 active users (India 12, US 6, Canada 1), 24 sessions, 34 page views. **Search Console:** 9 impressions, 0 clicks, all on 28–29 Nov; no Generative AI report was available for the property yet. **My logs:** 20 AI-crawler visits (GPTBot 12, Claude-User 5, OAI-SearchBot 3), 0 referrals from AI assistants. **Bluesky:** 5 posts, 3 likes, 1 reply. **9 answers live.** A new subdomain is crawled before it is searched. The AI's read: little engagement so far, mild interest in choosing and scaling GPUs; it suggests shared GPU tiers next, and I choose. **A/B test (Level 7):** expert advice above vs below the answer, on our own PostHog, from 2 Dec; the stop rule set in advance needs 100 visitors per version, so with this traffic it cannot be called ([plan and numbers](https://github.com/watermelon588/qa-content-pipeline/blob/main/docs/EXPERIMENT.md)).
+
 ## What broke, and the fix
 - **JavaScript-drawn prices:** my downloader got empty or price-free pages → error with a paste-the-text option, and a tested list of 14 pages.
 - **"Invalid JSON":** a reasoning model used its whole reply limit thinking → higher limit; cut-off replies count as failures.

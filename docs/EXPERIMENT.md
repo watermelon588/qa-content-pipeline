@@ -38,4 +38,8 @@ A short, human-written verdict at the top gives readers a reason to keep going, 
 - **Leaves by link:** if a visitor follows a link inside the site, PostHog stays on for that visit and records the next page too. Only this page's `$pageleave` events are used.
 
 ## Results
-_Filled in at the stop time: exposed visitors per variant, mean scroll depth and time on page per variant, PostHog's win probability, the verdict, and a screenshot._
+- **Ran:** launched 2 Dec (about midday IST); the flag key in the code was wrong for the first part, so until `1e485a9` went live every visitor saw control. Stop time: 8 PM IST, 2 Dec.
+- **Traffic context:** GA4 counts 19 active users on the whole site from 21 Nov to 2 Dec, so the pre-set bar (100 exposed visitors per variant) could not be reached.
+- **One of the exposures is ours:** a check visit on 2 Dec landed in `test`. Leave it out.
+- **Verdict: not enough data to call it.** PostHog's per-variant counts, mean scroll depth and win probability: _add from the PostHog results screenshot_ (`submission/screens/5-posthog-experiment.png`).
+- **Next:** remove the test on 3 Dec as planned.

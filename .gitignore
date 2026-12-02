@@ -25,3 +25,7 @@ blog/
 # os
 .DS_Store
 Thumbs.db
+
+# Submission bundle and raw analytics exports (kept local)
+submission/
+reports/
