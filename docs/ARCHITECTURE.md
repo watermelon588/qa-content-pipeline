@@ -1,84 +1,94 @@
 # Architecture
 
-Status: **Levels 1 to 5 built** (see the tables below); metrics and the dashboard (Level 6) are planned. Built so far: the Level 1 public pages in `web/` (`app/` pages, `components/Header.tsx` and `Footer.tsx`, `lib/site.ts` for shared facts, hub-style `globals.css`, `sitemap.ts`, `robots.ts`); a FastAPI `/health` endpoint that also checks the database; `api/core/` (settings, DB connection, `llm()` with fallback across Gemini, Groq and OpenRouter); and `api/db/schema.sql` (the `questions` table). Update this file as pieces become real, and mark each one **built** or **planned**.
-
-## Frontend folders (built)
-| Folder | Holds |
-|---|---|
-| `web/app/(site)/` | Public pages with the hub header and footer: home (lists published answers), about, and `q/[slug]/` (**Level 4, built:** one published answer with the AI disclosure, sources and dates, expert advice, JSON-LD). The brackets keep "(site)" out of the URL |
-| `web/app/admin/` | **Admin for Levels 2 to 4, built.** `_lib/api.ts` (types, loaders, `nextStep()`), `_lib/actions.ts` (Server Actions for every button, including send to expert and publish), `_lib/sources.ts` (known provider pages), `_components/` (DraftForm, DraftView with the side panel for facts and next step plus the before/after view, QuestionPanel, SocialView, Problem). One page, `page.tsx`: `/admin` overview, `/admin?q=ID` question, `/admin?draft=ID` draft, `/admin?view=social` Bluesky. Styles in `admin.css` |
-| `web/app/review/` | **Level 4, built.** The expert's page `[token]/page.tsx` (approve / edit / reject), its Server Action `actions.ts`, and `code.ts` (checks the code's shape). No password, no analytics, `noindex`, `no-referrer` |
-| `web/lib/`, `web/components/` | Shared: `lib/api.ts` (the server-side API caller and shared types), `lib/site.ts` (site facts), `components/` (Header, Footer, ActionForm with toasts, Markdown) |
-| `web/proxy.ts` | Signed login cookie for every `/admin` URL (no cookie: sent to `/login`); also counts AI crawler and AI-assistant visits |
-
-## Backend folders (built)
-| Folder | Holds |
-|---|---|
-| `api/core/` | Shared plumbing: `config.py` (env vars), `db.py` (`get_conn()`), `http.py` (`get_json()`), `auth.py` (`require_secret`, the bearer check for `/jobs/*`), `llm/models.py` (providers; dev, final and best model lists), `llm/client.py` (`llm()`, with JSON mode and a 270 s limit) |
-| `api/db/` | `schema.sql` (tables) and `init_db.py` (creates them) |
-| `api/questions/` | **Level 2, built.** `queries.py` (search phrases), `sources/` (one file per source: `stackexchange.py`, `hackernews.py`; `__init__.py` is the registry), `collect.py` (run sources, save new questions), `rank.py` (LLM scores and merges), `prompts/rank.txt` (the exact prompt), `router.py` (`POST /jobs/collect`, `POST /jobs/rank`, `GET /questions`) |
-| `api/drafts/` | **Level 3, built.** `sources.py` (download a page and strip it to text, or accept pasted text), `draft.py` (build the prompt, `parse_draft()` check, one retry, code-built JSON-LD, save), `prompts/draft.txt` (the exact prompt), `router.py` (`POST /questions/{id}/draft`, `GET /drafts`, `GET /drafts/{id}`, `POST /drafts/{id}/precheck`) |
-| `api/review/` | **Level 4, built.** `review.py` (one-time codes stored as sha256 hashes, `check_decision()`, the email text, Resend call), `router.py` (`POST /drafts/{id}/send`, public `GET`/`POST /review/{code}`) |
-| `api/pages/` | **Level 4, built.** `pages.py` (`MAX_PAGES = 20`, `check_cap()`, `slugify()`), `router.py` (`POST /drafts/{id}/publish`, public `GET /pages`, `GET /pages/{slug}`) |
-| `api/core/status.py` | The one table of allowed status changes (`check_move`). A question can't be drafted until selected; a draft can't go to the expert until pre-checked, or be published until approved |
-| `api/tests/` | `test_questions.py` (ranking parser, secret check, source mapping), `test_drafts.py` (draft validator, page fetcher, status guard, JSON-LD) and `test_review.py` (status flow, 20-page cap, slugs, codes, the expert's decision, email) and `test_social.py` (text limit, link bytes, who we answer, threads, no follow/like/repost/DM in the code). No network, no database, no LLM |
-| `api/social/` | **Level 5, built.** `bluesky.py` (the only Bluesky code: log in, post, notifications, bot label; no follow/like/repost/DM), `social.py` (rules with no network: 300-character check, link positions in bytes, which notifications we may answer, thread references), `write.py` + `prompts/post.txt`, `prompts/reply.txt` (the LLM's two jobs), `jobs.py` (send due posts, fetch replies, suggest answers), `router.py` (endpoints), `setup.py` (run once: bot label) |
-| `api/<feature>/` | Planned: `metrics/` (Level 6) |
+Status: **all levels built (1 to 6, plus the Level 7 A/B test)** and live at [gpu.aiatlasindia.com](https://gpu.aiatlasindia.com).
+Start from the [README](../README.md); the repo map there links every file. This page explains how the parts fit.
+The same pipeline as a picture: [backend-pipeline.png](diagrams/backend-pipeline.png) (more formats in [`diagrams/`](diagrams/)).
 
 ## Overview
 ```
-                 ┌────────────────────────── web/ (Next.js on Vercel) ──────────────────────────┐
- Readers ──────► │ Public pages (server-rendered): / , /q/[slug] , /about , sitemap.xml, robots │
- AI crawlers ──► │ middleware: logs bot user-agents (GPTBot, ClaudeBot, PerplexityBot) → api      │
-                 │ Admin (password): questions, drafts, fact check, review status, social, dash │
-                 └───────────────────────────────┬──────────────────────────────────────────────┘
-                                                 │ HTTPS (JSON)
-                 ┌───────────────────────────────▼──── api/ (FastAPI on Vercel) ─────────────────┐
- Cron (GitHub ─► │ /jobs/* (secret-protected): collect questions, send due posts, fetch replies │
- Actions or      │ questions · drafts (LLM) · review (email + magic links) · publish · social   │
- cron-job.org)   │ metrics (GA4 API, Search Console API, bot hits, CSV upload) · insights (LLM) │
-                 └──────┬──────────────┬─────────────┬──────────────┬───────────────┬───────────┘
-                        │              │             │              │               │
-                   Neon Postgres   Gemini API     Resend        Bluesky API    GA4 / GSC APIs
-                                   (drafts)   (expert email)  (post, replies)  (read-only)
- Expert ◄── email with a one-time link ──► web /review/{code} ──► api /review/{code}
+                 ┌──────────────────────────── web/ (Next.js 16 on Vercel) ─────────────────────────────┐
+ Readers ──────► │ Public pages, server-rendered: / , /q/[slug] , /about , sitemap.xml , robots.txt ,  │
+ AI crawlers ──► │ llms.txt. Vyohm's GA4 tag on every public page; PostHog on the one A/B test page.    │
+                 │ proxy.ts (before every page): admin login check; logs AI crawler / AI assistant hits │
+ Admin (me) ───► │ /admin: questions, drafts, fact check, send to expert, publish, Bluesky, results     │
+ Expert ───────► │ /review/[code]: approve, edit or reject (opens only with their personal code)        │
+                 └───────────────────────────────────┬──────────────────────────────────────────────────┘
+                                                     │ HTTPS + JSON (server side only, bearer secret)
+                 ┌───────────────────────────────────▼──── api/ (FastAPI on Vercel) ─────────────────────┐
+ GitHub ───────► │ /jobs/* (secret-protected): collect, rank, social (send due posts, fetch replies)    │
+ Actions cron    │ questions · drafts (LLM) · review (email + one-time links) · pages · social · stats  │
+                 └──────┬──────────────┬────────────────┬──────────────┬───────────────┬────────────────┘
+                        │              │                │              │               │
+                  Neon Postgres   Gemini / Groq /     Resend        Bluesky API   Stack Exchange,
+                                  OpenRouter (LLMs)  (expert email) (posts, replies) Hacker News APIs
+ GA4 and Search Console have no API access for us: their CSV exports are uploaded on the Results screen.
 ```
 
-## The one flow that matters (the demo shows exactly this)
-1. **Collect.** A cron job pulls questions from 2 official sources and stores them with where they came from.
-2. **Rank and merge.** The LLM groups near-duplicates and scores each question. The reason is stored.
-3. **Draft.** For a chosen question, we supply source URLs. The API fetches the page text, and the LLM drafts the answer, title, meta description, alt text and JSON-LD **only from those sources**. Each fact is stored with its URL, snippet and checked date.
-4. **Pre-check.** The admin fact-check screen shows each fact next to its source. The user ticks them.
-5. **Expert review.** Resend emails the expert a one-time link (a random code; only its hash is stored, D24) to a page where they approve, edit or reject, plus 2–3 questions asking for first-hand advice. Every version is kept.
-6. **Publish.** Only approved drafts become pages. The 20-page cap is enforced. The page credits the expert and discloses that AI drafted it.
-7. **Social.** The LLM writes a post. It is scheduled, and the cron job sends it when due. Replies and mentions are fetched, the LLM drafts responses, and a human approves each one before it is sent.
-8. **Measure.** The dashboard reads GA4 (human visitors, AI referrers), our bot-hit logs, Search Console (API plus a manual CSV upload of the Generative AI report), and post stats. The LLM suggests what to post next, and the user picks.
+## The flow (the demo shows exactly this)
+1. **Collect.** The daily cron pulls questions from 2 official sources and stores where each came from.
+2. **Rank and merge.** The LLM scores each question as a buying question, stores the reason, and merges near-duplicates.
+3. **Draft.** For a selected question I pick 1 to 4 provider pages. The API fetches the page text and the LLM drafts the answer, title, meta description and alt text **only from those pages**. Each fact is stored with its URL, exact quote and checked date; a fact whose quote is not on the page is dropped with the sentences that cite it. JSON-LD is built by code, not the LLM.
+4. **Pre-check.** On the draft screen I open each source (the link highlights the quote) and tick the facts.
+5. **Expert review.** Resend emails a one-time link (only its hash is stored, D24) that opens only with the assigned expert's personal code (D30). They approve, edit or reject and add their own advice. Every version is kept.
+6. **Publish.** Only approved or expert-edited drafts become pages; the 20-page cap is enforced. The page credits the expert and says AI drafted it.
+7. **Social.** The LLM writes a post; I schedule it; the cron sends it when due. Replies and mentions are fetched, the LLM drafts an answer, and a person approves each one before it is sent.
+8. **Measure.** The Results screen shows AI crawler and AI assistant visits (from `proxy.ts`), uploaded GA4 and Search Console CSVs, and Bluesky counts. The LLM suggests up to 3 questions to answer next; I pick.
 
-## Status flow (enforce it in one place and test it)
+## Status flow (one table, [`api/core/status.py`](../api/core/status.py); anything else is refused with 409)
 ```
-question: new → selected → drafted
+question: new → selected → drafted (drafting again makes a new version)
 draft:    draft → prechecked → in_review → approved | edited | rejected
-                                            approved/edited → published (max 20)
-reply:    fetched → drafted → approved → sent   (or → discarded)
-post:     drafted → scheduled → sent | failed
+                                            approved / edited → published (max 20)
+post:     drafted → scheduled → sent | failed (failed → scheduled to retry)
+reply:    fetched → drafted → sent | discarded (only a person's approval sends it)
 ```
 
-## Data (Neon Postgres, kept minimal). `questions`, `drafts` and `facts` are built; the rest are planned
+## Backend: `api/`
+| Folder | Holds | Endpoints |
+|---|---|---|
+| [`core/`](../api/core/) | `config.py` (env vars), `db.py` (`get_conn()`), `http.py`, `auth.py` (bearer secret for jobs and admin calls), `status.py` (allowed moves), `llm/` (`llm()` with fallback across Gemini, Groq and OpenRouter; JSON mode; per-model time limit) | `GET /health` (in [`main.py`](../api/main.py)) |
+| [`db/`](../api/db/) | `schema.sql` (all tables and the `final_drafts` view), `init_db.py`, `testurl.py` (local test copy), `wipe.sql` | |
+| [`questions/`](../api/questions/) | Level 2: `sources/` (Stack Exchange, Hacker News), `queries.py`, `collect.py`, `rank.py`, `prompts/rank.txt` | `POST /jobs/collect`, `POST /jobs/rank`, `GET /questions`, `POST /questions/{id}/select` |
+| [`drafts/`](../api/drafts/) | Level 3: `sources.py` (fetch a page or take pasted text), `draft.py` (prompt, `parse_draft()` checks, JSON-LD, save), `timeline.py`, `prompts/draft.txt` | `POST /questions/{id}/draft`, `GET /drafts`, `GET /drafts/{id}`, `POST /drafts/{id}/precheck` |
+| [`review/`](../api/review/) | Level 4: `review.py` (one-time codes as sha256 hashes, decisions, email), `experts.py` (expert names and code check), `email.html` | `GET /experts`, `POST /drafts/{id}/send`, `GET`/`POST /review/{code}` (public, needs the expert's code) |
+| [`pages/`](../api/pages/) | Level 4: `pages.py` (`MAX_PAGES = 20`, `check_cap()`, `slugify()`) | `POST /drafts/{id}/publish`, `GET /pages`, `GET /pages/{slug}` (public) |
+| [`social/`](../api/social/) | Level 5: `bluesky.py` (the only Bluesky code: no follow, like, repost or DM), `social.py` (text and link rules, who we may answer), `write.py` + `prompts/post.txt`, `prompts/reply.txt`, `jobs.py`, `setup.py` (bot label, run once) | `POST /pages/{slug}/post`, `POST /posts/{id}/schedule`, `POST /jobs/social`, `GET /social`, `POST /replies/{id}/decide` |
+| [`stats/`](../api/stats/) | Level 6: `stats.py` (CSV parsing and totals, suggestion check), `suggest.py`, `prompts/suggest.txt` | `POST /hits`, `POST /uploads`, `GET /stats`, `POST /jobs/suggest` |
+| [`tests/`](../api/tests/) | `test_questions.py`, `test_drafts.py`, `test_review.py`, `test_social.py`, `test_stats.py`: no network, database or LLM | |
+
+## Frontend: `web/`
+| Folder | Holds |
+|---|---|
+| [`app/(site)/`](../web/app/%28site%29/) | Public pages with the hub header and footer: home (cached answer list with search and Default / Newest sort), about, `q/[slug]/` (one answer: AI disclosure, expert credit and advice, sources with dates, JSON-LD) |
+| [`app/admin/`](../web/app/admin/) | The admin desk, one `page.tsx`: `/admin` overview, `?q=ID` question, `?draft=ID` draft, `?view=social` Bluesky, `?view=results` results. `_lib/api.ts` (types, loaders, next step), `_lib/actions.ts` (Server Actions for every button), `_components/` (DraftForm, DraftView, QuestionPanel, SocialView, ResultsView, Problem) |
+| [`app/review/`](../web/app/review/) | The expert's page `[token]/page.tsx`, its Server Action, `code.ts`. `noindex`, no analytics |
+| [`app/login/`](../web/app/login/) | Admin sign-in; sets a signed cookie (D27) |
+| [`app/sitemap.ts`](../web/app/sitemap.ts), [`robots.ts`](../web/app/robots.ts), [`llms.txt/`](../web/app/llms.txt/route.ts) | For search engines and AI assistants |
+| [`components/`](../web/components/) | Header, Footer, AnswerList, Markdown, ActionForm (toasts), AdviceFirstTest (Level 7) |
+| [`lib/`](../web/lib/) | `api.ts` (server-side API caller), `site.ts` (site facts, answer order, A/B test page), `answers.ts`, `session.ts` (login cookie), `aiTraffic.ts` (AI crawler and assistant detection), `sources.ts`; tests in `*.test.mjs` |
+| [`proxy.ts`](../web/proxy.ts) | Before every request: AI-visit counting for public pages, login check for `/admin` |
+
+## Data (Neon Postgres, [`schema.sql`](../api/db/schema.sql))
 | Table | Holds |
 |---|---|
-| `questions` | text, source, source_url, score, rank_reason, merged_into, status (built, Level 2) |
-| `drafts` | question_id, version, body, title, meta_description, alt_text, json_ld, expert_questions, status (built, Level 3) |
-| `facts` | draft_id, n, claim, source_url, snippet, checked_on, verified (built, Level 3) |
-| `reviews` | draft_id, decision, expert_edit, expert_advice, token_hash, decided_at |
-| `pages` | draft_id, slug, published_at |
-| `posts` | page_id, text, scheduled_for, sent_at, uri, stats |
-| `replies` | post_uri, author_handle, text, draft_reply, status. **Deleted after the assignment.** |
-| `bot_hits` | user_agent, path, at |
+| `questions` | text, source, source_url, score, rank_reason, merged_into, status |
+| `drafts` | question_id, version, title, body, meta_description, alt_text, json_ld, status |
+| `facts` | draft_id, n, claim, source_url, snippet (exact quote), checked_on, verified |
+| `reviews` | draft_id, token_hash (the link's code is never stored), expires_at, expert, decision, the expert's edits (body, title, meta description, alt text), advice, note, decided_at |
+| `final_drafts` (view) | the expert's edit where there is one, else the approved draft: what every public page shows |
+| `pages` | draft_id, slug, published_at (at most 20 rows) |
+| `posts` | page_id, text, send_at, status, uri, likes, reposts, replies, quotes |
+| `replies` | the reply we were sent, our drafted answer, status. **Deleted after the assignment.** |
+| `hits` | AI crawler / AI assistant visit counts per day and page (no IP, nothing about the person) |
+| `uploads` | GA4 and Search Console CSV exports |
+| `suggestions` | the AI's "what to answer next" and its reasons |
 
-## Secrets (environment variables, never committed)
-`DATABASE_URL`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `RESEND_API_KEY`, `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD`, `ADMIN_PASSWORD`, `CRON_SECRET`, `REVIEW_LINK_SECRET`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GA4_PROPERTY_ID`, `NEXT_PUBLIC_GA_ID`, `API_URL`.
+## Secrets (environment variables, never committed; templates in the `.env.example` files)
+- **api/** ([`.env.example`](../api/.env.example)): `DATABASE_URL`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `CRON_SECRET`, `RESEND_API_KEY`, `EXPERT_EMAIL`, `MAIL_FROM`, `EXPERT_CODES`, `SITE_URL`, `BLUESKY_HANDLE`, `BLUESKY_APP_PASSWORD`, `LLM_MODE`.
+- **web/** ([`.env.example`](../web/.env.example)): `API_URL`, `CRON_SECRET`, `ADMIN_USER`, `ADMIN_PASSWORD`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`.
+- **GitHub Actions** ([`jobs.yml`](../.github/workflows/jobs.yml)): `API_URL`, `CRON_SECRET`.
 
-## Hosting
+## Hosting and scheduling
 - Two Vercel projects from this one repo: `web/` (the subdomain points here) and `api/`.
-- The public pages must be **server-rendered** so search engines and AI crawlers see real text.
-- Day-1 test: deploy the `/health` endpoint plus one DB call and one Gemini call to Vercel. If the function time limits bite, move `api/` to Render's free tier.
+- Public pages are server-rendered, so search engines and AI crawlers see the real text.
+- [GitHub Actions](../.github/workflows/jobs.yml): every 30 minutes `POST /jobs/social`; daily at 06:00 IST `POST /jobs/collect` then `/jobs/rank`.
