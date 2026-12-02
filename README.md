@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://gpu.aiatlasindia.com"><b>Live site</b></a> ·
-  <a href="#demo-video">Demo video</a> ·
+  <a href="https://youtu.be/OlX_rp5gKFg">Demo video</a> ·
   <a href="docs/WRITEUP.pdf">One-page write-up (PDF)</a> ·
   <a href="#4-pipeline-diagram">Pipeline diagram</a> ·
   <a href="https://zaxx-blog.hashnode.dev/building-a-human-in-the-loop-ai-content-pipeline-with-fastapi-next-js-and-postgres">Build blog</a> ·
@@ -63,7 +63,7 @@ publishing (4), Bluesky (5), results and suggestions (6), and the bonus A/B test
 
 ## Demo video
 
-**Link: _to be added_** (5 minutes: one answer from question to expert to published page to Bluesky to results).
+**[Watch the demo on YouTube](https://youtu.be/OlX_rp5gKFg)** (under 5 minutes: one answer from question to expert to published page to Bluesky to results).
 The script it follows is summarised in [Screens, step by step](#5-screens-step-by-step).
 
 **How it was built:** the story of the build, the decisions and what went wrong is in the blog post
